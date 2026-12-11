@@ -528,7 +528,6 @@ function App() {
           </div>
         </section>
 
-        <section className="mx-auto mb-24 max-w-7xl px-5"><div className="flex flex-col items-start justify-between gap-6 rounded-2xl border bg-white p-8 md:flex-row md:items-center"><div><h2 className="font-display text-3xl font-extrabold">Want expert guidance?</h2><p className="mt-2 text-slate-500">Unlock a personalised shortlist and a 30-minute consultation.</p></div><button onClick={() => setModal("payment")} className="rounded-xl bg-violet px-6 py-3 font-bold text-white">Book for ₹499</button></div></section>
       </main>
 
       <footer className="border-t bg-slate-100 px-5 py-10"><div className="mx-auto flex max-w-7xl flex-col justify-between gap-6 md:flex-row"><p className="font-display font-extrabold">SchoolScout Mumbai</p><p className="text-sm text-slate-500">Built for Mumbai families. 2026.</p></div></footer>
