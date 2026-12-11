@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, Bot, BookOpen, Building2, Check, ExternalLink, GraduationCap, Heart, Laptop, Landmark, Menu, MessageCircle, Search, ShieldCheck, Sparkles, Star, Users, X, Zap } from "lucide-react";
+import { Link, Route, Routes, useNavigate } from "react-router-dom";
 import { createPaymentOrder, fetchSchools, login, recommend, register } from "./api";
 import { schools as fallbackSchools } from "./data";
 import type { AuthUser, Recommendation, School } from "./types";
@@ -79,7 +80,142 @@ const quizQuestionSets: Record<QuizKind, typeof assistantQuestions> = {
   ]
 };
 
+function PageHeader() {
+  return (
+    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white shadow-sm">
+      <div className="mx-auto flex h-[76px] max-w-7xl items-center justify-between px-5">
+        <Link to="/" className="flex items-center gap-2 font-display text-xl font-extrabold text-ink">
+          <span className="grid h-9 w-9 place-items-center rounded-md bg-violet text-white"><BookOpen size={20} /></span>
+          School<span className="text-violet">Scout</span>
+        </Link>
+        <nav className="hidden items-center gap-7 text-sm font-semibold text-ink md:flex">
+          <Link to="/#schools">Explore schools</Link>
+          <Link to="/#how">How it works</Link>
+          <Link to="/#guides">Parent guides</Link>
+        </nav>
+        <Link to="/" className="rounded-md border border-violet px-4 py-2 text-sm font-bold text-violet hover:bg-violet hover:text-white">Back to home</Link>
+      </div>
+    </header>
+  );
+}
+
+function QuizPage({ kind }: { kind: QuizKind }) {
+  const [step, setStep] = useState(0);
+  const [answers, setAnswers] = useState<string[]>([]);
+  const [complete, setComplete] = useState(false);
+  const questions = quizQuestionSets[kind];
+  const titles: Record<QuizKind, { title: string; subtitle: string }> = {
+    stream: { title: "Stream Selector", subtitle: "Find a learning path based on your child's interests and strengths." },
+    eligibility: { title: "School Age Eligibility Checker", subtitle: "Check the right grade and admission readiness for your child." },
+    board: { title: "Board Adviser", subtitle: "Compare CBSE, ICSE, IB and other boards for your priorities." }
+  };
+  const matches = useMemo(() => {
+    const board = answers[0];
+    const region = answers[1];
+    const budget = Number(answers[2] || 1000000);
+    const priority = answers[3]?.toLowerCase() || "";
+    return fallbackSchools.filter((school) =>
+      (!board || school.board === board) &&
+      (!region || school.region === region || (region === "Navi Mumbai" && school.region === "Thane")) &&
+      school.feeValue <= budget
+    ).sort((a, b) => {
+      const aText = `${a.description} ${a.features.join(" ")}`.toLowerCase();
+      const bText = `${b.description} ${b.features.join(" ")}`.toLowerCase();
+      const priorityWords = priority.split(" ").filter(Boolean);
+      const aScore = priorityWords.some((word) => aText.includes(word)) ? 1 : 0;
+      const bScore = priorityWords.some((word) => bText.includes(word)) ? 1 : 0;
+      return bScore - aScore || b.rating - a.rating;
+    });
+  }, [answers]);
+
+  const answer = (value: string) => {
+    const nextAnswers = [...answers, value];
+    setAnswers(nextAnswers);
+    if (step === questions.length - 1) setComplete(true);
+    else setStep((current) => current + 1);
+  };
+
+  const reset = () => {
+    setAnswers([]);
+    setStep(0);
+    setComplete(false);
+  };
+
+  return (
+    <div className="min-h-screen bg-[#f7f9fc] text-ink">
+      <PageHeader />
+      <main>
+        <section className="bg-[linear-gradient(110deg,#10263f,#17366b)] py-14 text-white">
+          <div className="mx-auto max-w-5xl px-5">
+            <p className="text-xs font-bold uppercase tracking-[.18em] text-[#79c8ff]">Free personalised guide</p>
+            <h1 className="mt-3 font-display text-4xl font-extrabold md:text-5xl">{titles[kind].title}</h1>
+            <p className="mt-4 max-w-2xl text-blue-100">{titles[kind].subtitle}</p>
+          </div>
+        </section>
+        <section className="mx-auto max-w-5xl px-5 py-12">
+          <div className="rounded-md border border-slate-200 bg-white p-6 shadow-lg md:p-10">
+            {!complete ? <>
+              <div className="flex items-center justify-between text-sm"><span className="font-bold text-violet">Question {step + 1} of {questions.length}</span><span className="text-slate-400">{Math.round(((step + 1) / questions.length) * 100)}% complete</span></div>
+              <div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full bg-violet transition-all" style={{ width: `${((step + 1) / questions.length) * 100}%` }} /></div>
+              <h2 className="mt-8 font-display text-2xl font-extrabold">{questions[step]?.question}</h2>
+              <div className="mt-6 grid gap-3 sm:grid-cols-2">{questions[step]?.options.map((option) => <button key={option.label} onClick={() => answer(option.value)} className="rounded-md border px-5 py-4 text-left font-semibold hover:border-violet hover:bg-violet/5">{option.label}<ArrowRight size={16} className="float-right mt-0.5 text-violet" /></button>)}</div>
+            </> : <>
+              <div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[.16em] text-violet">Your results</p><h2 className="mt-2 font-display text-3xl font-extrabold">{matches.length} schools match your answers</h2></div><button onClick={reset} className="text-sm font-bold text-violet">Retake quiz</button></div>
+              <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">{matches.map((school) => <article key={school._id} className="overflow-hidden rounded-md border border-slate-200 bg-white"><img src={school.image} alt={school.name} className="h-40 w-full object-cover" /><div className="p-4"><strong>{school.name}</strong><p className="mt-1 text-xs text-slate-500">{school.board} · {school.location}</p><div className="mt-3 flex items-end justify-between border-t pt-3"><span className="text-sm font-bold">{school.fees}</span><Link to="/#schools" className="text-sm font-bold text-violet">View schools</Link></div></div></article>)}</div>
+            </>}
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}
+
+function EligibilityPage() {
+  const [birthDate, setBirthDate] = useState("");
+  const [session, setSession] = useState("2027–28");
+  const [schoolType, setSchoolType] = useState("Day");
+  const [city, setCity] = useState("Mumbai");
+  const [result, setResult] = useState<{ grade: string; age: number; cutoff: string } | null>(null);
+
+  const calculate = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!birthDate) return;
+    const cutoffYear = session === "2026–27" ? 2026 : 2027;
+    const cutoff = new Date(`${cutoffYear}-03-31`);
+    const dob = new Date(`${birthDate}T00:00:00`);
+    let age = cutoff.getFullYear() - dob.getFullYear();
+    if (cutoff < new Date(cutoffYear, dob.getMonth(), dob.getDate())) age -= 1;
+    const grade = age <= 3 ? "Nursery" : age === 4 ? "LKG" : age === 5 ? "UKG" : age <= 17 ? `Class ${age - 5}` : "Class 12";
+    setResult({ grade, age, cutoff: `31 March ${cutoffYear}` });
+  };
+
+  return (
+    <div className="min-h-screen bg-[#f7f9fc] text-ink">
+      <PageHeader />
+      <main>
+        <section className="bg-[#17366b] py-14 text-white">
+          <div className="mx-auto max-w-6xl px-5"><p className="text-xs font-bold uppercase tracking-[.18em] text-[#79c8ff]">Mumbai admission age calculator</p><h1 className="mt-3 font-display text-4xl font-extrabold md:text-5xl">Check your child's eligible class</h1><p className="mt-4 max-w-2xl text-blue-100">Use the 31 March cutoff for the selected academic session.</p></div>
+        </section>
+        <section className="mx-auto max-w-6xl px-5 py-12">
+          <form onSubmit={calculate} className="rounded-md border bg-white p-6 shadow-lg md:p-10">
+            <p className="mb-6 text-center text-xs font-bold uppercase tracking-[.16em] text-violet">Child's academic profile</p>
+            <div className="grid gap-5 md:grid-cols-2">
+              <label className="grid gap-2 text-xs font-bold uppercase text-slate-500">Date of birth<input required type="date" value={birthDate} onChange={(event) => setBirthDate(event.target.value)} max={new Date().toISOString().slice(0, 10)} className="rounded-md border px-3 py-3 text-sm normal-case text-ink" /></label>
+              <label className="grid gap-2 text-xs font-bold uppercase text-slate-500">Session<select value={session} onChange={(event) => setSession(event.target.value)} className="rounded-md border px-3 py-3 text-sm normal-case text-ink"><option>2026–27</option><option>2027–28</option></select></label>
+              <label className="grid gap-2 text-xs font-bold uppercase text-slate-500">School type<select value={schoolType} onChange={(event) => setSchoolType(event.target.value)} className="rounded-md border px-3 py-3 text-sm normal-case text-ink"><option>Day</option><option>Boarding</option><option>Online</option></select></label>
+              <label className="grid gap-2 text-xs font-bold uppercase text-slate-500">City<input value={city} onChange={(event) => setCity(event.target.value)} required className="rounded-md border px-3 py-3 text-sm normal-case text-ink" /></label>
+            </div>
+            <button type="submit" className="mt-6 w-full rounded-md bg-violet px-5 py-3 font-bold text-white">Generate eligibility roadmap</button>
+            {result && <div className="mt-6 grid gap-4 rounded-md bg-blue-50 p-5 sm:grid-cols-3"><div><small className="text-[10px] uppercase text-slate-500">Eligible for</small><strong className="block text-2xl text-violet">{result.grade}</strong></div><div><small className="text-[10px] uppercase text-slate-500">Age on cutoff</small><strong className="block text-2xl">{result.age} years</strong></div><div><small className="text-[10px] uppercase text-slate-500">Cutoff</small><strong className="block text-lg">{result.cutoff}</strong></div><p className="sm:col-span-3 text-xs text-slate-500">{schoolType} school options in {city}. Confirm exact admission rules with each school.</p></div>}
+          </form>
+        </section>
+      </main>
+    </div>
+  );
+}
+
 function App() {
+  const navigate = useNavigate();
   const [schools, setSchools] = useState<School[]>(fallbackSchools);
   const [query, setQuery] = useState("");
   const [region, setRegion] = useState("");
@@ -181,10 +317,7 @@ function App() {
 
   const openQuiz = (kind: QuizKind) => {
     setQuizKind(kind);
-    setAssistantAnswers([]);
-    setAssistantStep(0);
-    setAssistantComplete(false);
-    setChatOpen(true);
+    navigate(`/${kind === "stream" ? "stream-selector" : kind === "eligibility" ? "age-eligibility" : "board-adviser"}`);
   };
 
   const activeQuestions = quizKind ? quizQuestionSets[quizKind] : assistantQuestions;
@@ -245,7 +378,8 @@ function App() {
   };
 
   return (
-    <div className="min-h-screen bg-cream text-ink">
+    <Routes>
+      <Route path="/" element={<div className="min-h-screen bg-cream text-ink">
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#17366b] text-white shadow-md">
         <div className="mx-auto flex h-[76px] max-w-7xl items-center justify-between px-5">
           <a href="#" className="flex items-center gap-2 font-display text-xl font-extrabold">
@@ -422,7 +556,11 @@ function App() {
           </>}
         </div>
       </div>}
-    </div>
+      </div>} />
+      <Route path="/stream-selector" element={<QuizPage kind="stream" />} />
+      <Route path="/age-eligibility" element={<EligibilityPage />} />
+      <Route path="/board-adviser" element={<QuizPage kind="board" />} />
+    </Routes>
   );
 }
 
