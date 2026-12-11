@@ -58,11 +58,33 @@ const assistantQuestions = [
   }
 ];
 
+const quizQuestionSets: Record<QuizKind, typeof assistantQuestions> = {
+  stream: [
+    { question: "Which current class is your child in?", options: [{ label: "Class 6–8", value: "CBSE" }, { label: "Class 9–10", value: "ICSE" }, { label: "Class 11–12", value: "IB" }, { label: "Not sure", value: "" }] },
+    { question: "Which Mumbai area should the school serve?", options: [{ label: "South Mumbai", value: "South Mumbai" }, { label: "Western suburbs", value: "Western Suburbs" }, { label: "Eastern suburbs", value: "Eastern Suburbs" }, { label: "Navi Mumbai or Thane", value: "Navi Mumbai" }, { label: "Any area", value: "" }] },
+    { question: "What fee range feels comfortable?", options: [{ label: "Under ₹1 lakh", value: "100000" }, { label: "Under ₹3 lakh", value: "300000" }, { label: "Under ₹6 lakh", value: "600000" }, { label: "Any budget", value: "1000000" }] },
+    { question: "Which direction interests your child?", options: [{ label: "Science and technology", value: "science robotics" }, { label: "Commerce and finance", value: "business finance" }, { label: "Arts and expression", value: "arts music" }, { label: "Sports and wellbeing", value: "sports wellbeing" }] }
+  ],
+  eligibility: [
+    { question: "Which curriculum are you considering?", options: [{ label: "CBSE", value: "CBSE" }, { label: "ICSE", value: "ICSE" }, { label: "IB", value: "IB" }, { label: "Any board", value: "" }] },
+    { question: "Where should the school be located?", options: [{ label: "South Mumbai", value: "South Mumbai" }, { label: "Western suburbs", value: "Western Suburbs" }, { label: "Eastern suburbs", value: "Eastern Suburbs" }, { label: "Navi Mumbai or Thane", value: "Navi Mumbai" }, { label: "Any area", value: "" }] },
+    { question: "What is the annual fee range?", options: [{ label: "Under ₹1 lakh", value: "100000" }, { label: "Under ₹3 lakh", value: "300000" }, { label: "Under ₹6 lakh", value: "600000" }, { label: "Any budget", value: "1000000" }] },
+    { question: "What support matters most?", options: [{ label: "Strong academics", value: "academics" }, { label: "Sports and creativity", value: "sports arts" }, { label: "Wellbeing and counselling", value: "wellbeing counselling" }, { label: "A balanced experience", value: "balanced" }] }
+  ],
+  board: [
+    { question: "Which board are you exploring?", options: [{ label: "CBSE", value: "CBSE" }, { label: "ICSE", value: "ICSE" }, { label: "IB", value: "IB" }, { label: "Compare all", value: "" }] },
+    { question: "Which Mumbai area works best?", options: [{ label: "South Mumbai", value: "South Mumbai" }, { label: "Western suburbs", value: "Western Suburbs" }, { label: "Eastern suburbs", value: "Eastern Suburbs" }, { label: "Navi Mumbai or Thane", value: "Navi Mumbai" }, { label: "Any area", value: "" }] },
+    { question: "What is your fee range?", options: [{ label: "Under ₹1 lakh", value: "100000" }, { label: "Under ₹3 lakh", value: "300000" }, { label: "Under ₹6 lakh", value: "600000" }, { label: "Any budget", value: "1000000" }] },
+    { question: "What should the board prioritise?", options: [{ label: "Exam readiness", value: "academics olympiad" }, { label: "Creative learning", value: "arts creative" }, { label: "Global pathways", value: "global international" }, { label: "A balanced approach", value: "balanced wellbeing" }] }
+  ]
+};
+
 function App() {
   const [schools, setSchools] = useState<School[]>(fallbackSchools);
   const [query, setQuery] = useState("");
   const [region, setRegion] = useState("");
   const [board, setBoard] = useState("");
+  const [schoolType, setSchoolType] = useState("");
   const [favorites, setFavorites] = useState<string[]>(() => JSON.parse(localStorage.getItem("schoolscout_favorites") || "[]"));
   const [selected, setSelected] = useState<School | null>(null);
   const [modal, setModal] = useState<ModalState>(null);
@@ -78,6 +100,11 @@ function App() {
   const [assistantComplete, setAssistantComplete] = useState(false);
   const [showAllSchools, setShowAllSchools] = useState(false);
   const [quizKind, setQuizKind] = useState<QuizKind | null>(null);
+  const [birthDate, setBirthDate] = useState("");
+  const [eligibilityType, setEligibilityType] = useState("Day");
+  const [eligibilityCity, setEligibilityCity] = useState("Mumbai");
+  const [eligibilitySession, setEligibilitySession] = useState("2027–28");
+  const [eligibilityResult, setEligibilityResult] = useState<{ grade: string; age: number; cutoff: string } | null>(null);
 
   useEffect(() => {
     fetchSchools()
@@ -94,8 +121,9 @@ function App() {
   const filtered = useMemo(() => schools.filter((school) =>
     (!query || `${school.name} ${school.location} ${school.board}`.toLowerCase().includes(query.toLowerCase())) &&
     (!region || school.region === region) &&
-    (!board || school.board === board)
-  ), [schools, query, region, board]);
+    (!board || school.board === board) &&
+    (!schoolType || school.schoolType === schoolType)
+  ), [schools, query, region, board, schoolType]);
   const visibleSchools = showAllSchools ? filtered : filtered.slice(0, 6);
 
   const notify = (message: string) => {
@@ -159,14 +187,28 @@ function App() {
     setChatOpen(true);
   };
 
+  const activeQuestions = quizKind ? quizQuestionSets[quizKind] : assistantQuestions;
+
   const answerAssistant = (answer: string) => {
     const answers = [...assistantAnswers, answer];
     setAssistantAnswers(answers);
-    if (assistantStep === assistantQuestions.length - 1) {
+    if (assistantStep === activeQuestions.length - 1) {
       setAssistantComplete(true);
       return;
     }
     setAssistantStep((current) => current + 1);
+  };
+
+  const calculateEligibility = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!birthDate) return;
+    const cutoffYear = eligibilitySession === "2026–27" ? 2026 : 2027;
+    const cutoff = new Date(`${cutoffYear}-03-31`);
+    const dob = new Date(`${birthDate}T00:00:00`);
+    let age = cutoff.getFullYear() - dob.getFullYear();
+    if (cutoff < new Date(cutoffYear, dob.getMonth(), dob.getDate())) age -= 1;
+    const grade = age <= 3 ? "Nursery" : age === 4 ? "LKG" : age === 5 ? "UKG" : age <= 17 ? `Class ${age - 5}` : "Class 12";
+    setEligibilityResult({ grade, age, cutoff: `31 March ${cutoffYear}` });
   };
 
   const resetAssistant = () => {
@@ -235,7 +277,7 @@ function App() {
             <div>
               <div className="mb-5 flex items-center gap-2 text-xs font-bold uppercase tracking-[.18em] text-[#79c8ff]"><span className="h-0.5 w-6 bg-[#79c8ff]" />Mumbai school search, simplified</div>
               <h1 className="max-w-2xl font-display text-5xl font-extrabold leading-[1.05] tracking-[-.055em] md:text-7xl">Find the right school for your child.</h1>
-              <p className="mt-6 max-w-xl text-lg leading-relaxed text-blue-100">Search, compare and shortlist trusted Mumbai schools with free expert guidance.</p>
+              <p className="mt-6 max-w-xl text-lg leading-relaxed text-blue-100">Search, compare and shortlist 20 trusted Mumbai schools with free expert guidance.</p>
               <form onSubmit={(event) => { event.preventDefault(); document.getElementById("schools")?.scrollIntoView({ behavior: "smooth" }); }} className="mt-8 flex max-w-2xl flex-col gap-2 rounded-md bg-white p-2 shadow-2xl sm:flex-row">
                 <label className="flex flex-1 items-center gap-3 px-3 text-slate-500"><Search size={19} /><input value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 py-3 text-ink outline-none" placeholder="School, locality or board" /></label>
                 <select value={region} onChange={(event) => setRegion(event.target.value)} className="rounded-md border-0 bg-slate-50 px-3 py-3 text-ink outline-none"><option value="">All Mumbai</option>{["South Mumbai", "Western Suburbs", "Eastern Suburbs", "Navi Mumbai", "Thane"].map((item) => <option key={item}>{item}</option>)}</select>
@@ -258,10 +300,34 @@ function App() {
             <p className="mt-2 text-slate-500">Discover day, boarding and online schools across Mumbai.</p>
             <div className="mt-8 grid gap-5 md:grid-cols-3">
               {[
-                { title: "Day School", copy: "15 curated Mumbai schools", icon: Landmark, color: "bg-blue-50 text-violet", action: () => { setRegion(""); setBoard(""); document.getElementById("schools")?.scrollIntoView({ behavior: "smooth" }); } },
-                { title: "Boarding School", copy: "Residential and campus options", icon: Building2, color: "bg-orange-50 text-orange-700", action: () => { setQuery("boarding"); document.getElementById("schools")?.scrollIntoView({ behavior: "smooth" }); } },
-                { title: "Online School", copy: "Flexible digital learning", icon: Laptop, color: "bg-green-50 text-green-700", action: () => { setQuery("online"); document.getElementById("schools")?.scrollIntoView({ behavior: "smooth" }); } }
+                { title: "Day School", copy: "15 curated Mumbai schools", icon: Landmark, color: "bg-blue-50 text-violet", action: () => { setRegion(""); setBoard(""); setSchoolType("Day School"); document.getElementById("schools")?.scrollIntoView({ behavior: "smooth" }); } },
+                { title: "Boarding School", copy: "3 residential campus options", icon: Building2, color: "bg-orange-50 text-orange-700", action: () => { setQuery(""); setRegion(""); setBoard(""); setSchoolType("Boarding School"); document.getElementById("schools")?.scrollIntoView({ behavior: "smooth" }); } },
+                { title: "Online School", copy: "2 flexible digital options", icon: Laptop, color: "bg-green-50 text-green-700", action: () => { setQuery(""); setRegion(""); setBoard(""); setSchoolType("Online School"); document.getElementById("schools")?.scrollIntoView({ behavior: "smooth" }); } }
               ].map(({ title, copy, icon: Icon, color, action }) => <button key={title} onClick={action} className="group rounded-md border border-slate-200 bg-white p-6 text-left shadow-sm hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg"><span className={`grid h-14 w-14 place-items-center rounded-md ${color}`}><Icon size={26} /></span><h3 className="mt-5 font-display text-xl font-extrabold">{title}</h3><p className="mt-1 text-sm text-slate-500">{copy}</p><span className="mt-5 inline-flex items-center gap-1 text-sm font-bold text-violet">Explore <ArrowRight size={14} className="transition group-hover:translate-x-1" /></span></button>)}
+            </div>
+          </div>
+        </section>
+
+        <section className="overflow-hidden bg-[#17366b] py-16 text-white">
+          <div className="mx-auto max-w-7xl px-5">
+            <div className="grid gap-10 lg:grid-cols-[.85fr_1.15fr] lg:items-center">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[.18em] text-[#79c8ff]">Mumbai admission age calculator</p>
+                <h2 className="mt-3 font-display text-3xl font-extrabold leading-tight md:text-4xl">Check your child's eligible class instantly</h2>
+                <p className="mt-4 text-sm leading-relaxed text-blue-100">Use the 31 March cutoff for the selected academic session. This guide helps parents plan the next admission step.</p>
+                <div className="mt-6 flex flex-wrap gap-2 text-xs">{["About 2 minutes", "Instant eligibility", "Based on age cutoff"].map((item) => <span key={item} className="rounded-full border border-white/20 bg-white/10 px-3 py-2">{item}</span>)}</div>
+              </div>
+              <form onSubmit={calculateEligibility} className="rounded-md bg-white p-6 text-ink shadow-2xl">
+                <p className="mb-5 text-center text-xs font-bold uppercase tracking-[.16em] text-violet">Child's academic profile</p>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="grid gap-2 text-xs font-bold uppercase text-slate-500">Date of birth<input required type="date" value={birthDate} onChange={(event) => setBirthDate(event.target.value)} max={new Date().toISOString().slice(0, 10)} className="rounded-md border px-3 py-3 text-sm normal-case text-ink" /></label>
+                  <label className="grid gap-2 text-xs font-bold uppercase text-slate-500">Session<select value={eligibilitySession} onChange={(event) => setEligibilitySession(event.target.value)} className="rounded-md border px-3 py-3 text-sm normal-case text-ink"><option>2026–27</option><option>2027–28</option></select></label>
+                  <label className="grid gap-2 text-xs font-bold uppercase text-slate-500">School type<select value={eligibilityType} onChange={(event) => setEligibilityType(event.target.value)} className="rounded-md border px-3 py-3 text-sm normal-case text-ink"><option>Day</option><option>Boarding</option><option>Online</option></select></label>
+                  <label className="grid gap-2 text-xs font-bold uppercase text-slate-500">City<input value={eligibilityCity} onChange={(event) => setEligibilityCity(event.target.value)} required className="rounded-md border px-3 py-3 text-sm normal-case text-ink" /></label>
+                </div>
+                <button type="submit" className="mt-5 w-full rounded-md bg-violet px-5 py-3 font-bold text-white">Generate eligibility roadmap</button>
+                {eligibilityResult && <div className="mt-5 grid gap-3 rounded-md bg-blue-50 p-4 sm:grid-cols-3"><div><small className="text-[10px] uppercase text-slate-500">Eligible for</small><strong className="block text-lg text-violet">{eligibilityResult.grade}</strong></div><div><small className="text-[10px] uppercase text-slate-500">Age on cutoff</small><strong className="block text-lg">{eligibilityResult.age} years</strong></div><div><small className="text-[10px] uppercase text-slate-500">Cutoff</small><strong className="block text-sm">{eligibilityResult.cutoff}</strong></div><p className="sm:col-span-3 text-xs text-slate-500">{eligibilityType} school options in {eligibilityCity}. Confirm exact admission rules with each school.</p></div>}
+              </form>
             </div>
           </div>
         </section>
@@ -269,7 +335,7 @@ function App() {
         <section id="schools" className="mx-auto max-w-7xl px-5 py-20">
           <div className="mb-8 flex flex-wrap items-end justify-between gap-5">
             <div><p className="text-xs font-bold uppercase tracking-[.18em] text-violet">Explore Mumbai</p><h2 className="mt-3 font-display text-4xl font-extrabold tracking-tight">Find schools near you</h2><p className="mt-2 text-slate-500">Compare trusted options for every kind of learner.</p></div>
-            <button onClick={() => { setQuery(""); setRegion(""); setBoard(""); }} className="text-sm font-bold text-violet">Clear filters</button>
+            <button onClick={() => { setQuery(""); setRegion(""); setBoard(""); setSchoolType(""); }} className="text-sm font-bold text-violet">Clear filters</button>
           </div>
           <div className="mb-8 flex gap-2 overflow-x-auto pb-2">{["", "CBSE", "ICSE", "IB", "IGCSE", "SSC"].map((item) => <button key={item} onClick={() => setBoard(item)} className={`whitespace-nowrap rounded-full border px-5 py-2 text-sm font-semibold ${board === item ? "border-violet bg-violet text-white" : "bg-white"}`}>{item || "All boards"}</button>)}</div>
           <p className="mb-5 text-sm text-slate-500"><strong className="text-ink">{filtered.length}</strong> schools found</p>
@@ -346,10 +412,10 @@ function App() {
         <div className="flex items-center gap-3 bg-violet px-4 py-4 text-white"><span className="grid h-9 w-9 place-items-center rounded-full bg-white/15"><Bot size={19} /></span><div><strong>{quizKind ? "School Quiz" : "Scout AI"}</strong><p className="text-xs text-violet-100">{quizKind ? "A quick personalised guide" : "Find your closest school matches"}</p></div></div>
         <div className="overflow-y-auto p-4">
           {!assistantComplete ? <>
-            <div className="mb-4 flex items-center justify-between text-xs"><span className="font-bold text-violet">Question {assistantStep + 1} of {assistantQuestions.length}</span><span className="text-slate-400">{Math.round(((assistantStep + 1) / assistantQuestions.length) * 100)}%</span></div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full bg-violet transition-all" style={{ width: `${((assistantStep + 1) / assistantQuestions.length) * 100}%` }} /></div>
-            <p className="mt-5 rounded-xl bg-slate-100 p-3 text-sm font-semibold">{assistantQuestions[assistantStep]?.question}</p>
-            <div className="mt-3 grid gap-2">{assistantQuestions[assistantStep]?.options.map((option) => <button key={option.label} onClick={() => answerAssistant(option.value)} className="rounded-xl border px-3 py-2.5 text-left text-sm font-semibold hover:border-violet hover:bg-violet/5">{option.label}<ArrowRight size={14} className="float-right mt-0.5 text-violet" /></button>)}</div>
+            <div className="mb-4 flex items-center justify-between text-xs"><span className="font-bold text-violet">Question {assistantStep + 1} of {activeQuestions.length}</span><span className="text-slate-400">{Math.round(((assistantStep + 1) / activeQuestions.length) * 100)}%</span></div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full bg-violet transition-all" style={{ width: `${((assistantStep + 1) / activeQuestions.length) * 100}%` }} /></div>
+            <p className="mt-5 rounded-xl bg-slate-100 p-3 text-sm font-semibold">{activeQuestions[assistantStep]?.question}</p>
+            <div className="mt-3 grid gap-2">{activeQuestions[assistantStep]?.options.map((option) => <button key={option.label} onClick={() => answerAssistant(option.value)} className="rounded-xl border px-3 py-2.5 text-left text-sm font-semibold hover:border-violet hover:bg-violet/5">{option.label}<ArrowRight size={14} className="float-right mt-0.5 text-violet" /></button>)}</div>
           </> : <>
             <div className="flex items-center justify-between"><div><p className="text-xs font-bold uppercase tracking-wider text-violet">Your matches</p><h3 className="mt-1 font-display text-lg font-extrabold">{assistantMatches.length} schools found</h3></div><button onClick={resetAssistant} className="text-xs font-bold text-violet">Start over</button></div>
             <div className="mt-4 grid gap-3">{assistantMatches.map((school) => <article key={school._id} className="overflow-hidden rounded-xl border bg-white"><img src={school.image} alt={school.name} className="h-28 w-full object-cover" /><div className="p-3"><div className="flex items-start justify-between gap-2"><div><strong className="text-sm">{school.name}</strong><p className="mt-1 text-[11px] text-slate-500">{school.board} · {school.location}</p></div><span className="text-xs font-bold text-amber-600">★ {school.rating}</span></div><div className="mt-3 flex items-end justify-between border-t pt-2"><span className="text-xs font-bold">{school.fees}</span><button onClick={() => setSelected(school)} className="text-xs font-bold text-violet">View details</button></div></div></article>)}</div>

@@ -3,6 +3,7 @@ export type School = {
   name: string;
   location: string;
   region: string;
+  schoolType: "Day School" | "Boarding School" | "Online School";
   board: string;
   grades: string;
   rating: number;

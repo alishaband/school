@@ -1,6 +1,6 @@
 # SchoolScout Mumbai
 
-A full-stack school discovery platform for 15 Mumbai schools.
+A full-stack school discovery platform for 20 Mumbai schools, including day, boarding and online options.
 
 ## Stack
 
@@ -30,7 +30,7 @@ The frontend runs at `http://localhost:5173`, API at `http://localhost:5000`, an
 - `npm.cmd run build` - build frontend and API
 - `npm.cmd test` - run API tests
 - `npm.cmd run lint` - lint frontend and API
-- `npm.cmd run seed -w backend` - seed 15 schools
+- `npm.cmd run seed -w backend` - seed 20 schools
 - `docker compose up --build` - run the complete stack
 
 ## Production

@@ -20,14 +20,27 @@ const seedSchools = [
   ["Swami Vivekanand International School", "Borivali", "Western Suburbs", "SSC", "KG–10", 4.6, "₹30K–60K", 30000, "https://images.unsplash.com/photo-1570610159825-ec5e1b8f3c80", false, "1999", "2,400+", "Community-focused", "A trusted SSC school offering a supportive environment.", ["SSC", "Science labs", "Yoga", "Sports", "Parent connect"]]
 ] as const;
 
+const additionalSchools = [
+  ["Mumbai Residential Academy", "Karjat", "Maharashtra", "Boarding School", "CBSE", "Class 4–12", 4.6, "₹3–5L", 300000, "https://images.unsplash.com/photo-1562774053-701939374585", true, "2008", "850+", "Residential learning", "A residential campus combining structured academics, pastoral care and outdoor learning.", ["Residential campus", "CBSE", "Sports", "Mentoring", "Weekend activities"]],
+  ["Western Coast Boarding School", "Panvel", "Navi Mumbai", "Boarding School", "ICSE", "Class 5–12", 4.5, "₹4–6L", 400000, "https://images.unsplash.com/photo-1523050854058-8df90110c9f1", false, "2012", "650+", "Whole-child boarding", "A supportive boarding environment focused on academics, independence and balanced wellbeing.", ["ICSE", "Hostel", "Adventure learning", "Counselling", "Performing arts"]],
+  ["Harbour International Residential School", "Lonavala", "Maharashtra", "Boarding School", "IB", "Class 6–12", 4.7, "₹6–8L", 600000, "https://images.unsplash.com/photo-1580582932707-520aed937b7b", true, "2015", "500+", "Global residential", "An international residential programme built around inquiry, leadership and community living.", ["IB", "Residential life", "Leadership", "Global citizenship", "Outdoor education"]],
+  ["Mumbai Online Academy", "Online", "Mumbai", "Online School", "CBSE", "Nursery–12", 4.5, "₹30K–90K", 30000, "https://images.unsplash.com/photo-1503676260728-1c00da094a0b", true, "2020", "1,200+", "Live online learning", "A live online CBSE programme with small classes, recorded lessons and parent progress reports.", ["Live classes", "CBSE", "Recorded lessons", "Tutor support", "Parent dashboard"]],
+  ["Virtual International School Mumbai", "Online", "Mumbai", "Online School", "IGCSE", "Class 1–12", 4.6, "₹1–3L", 100000, "https://images.unsplash.com/photo-1571260899304-425eee4c7efc", false, "2019", "900+", "International online", "A flexible international online school with live seminars, project-based learning and global peers.", ["IGCSE", "Live seminars", "Project learning", "Global community", "Academic coaching"]]
+] as const;
+
 async function seed() {
   await mongoose.connect(config.mongoUri);
   await School.deleteMany({});
-  await School.insertMany(seedSchools.map((entry) => {
+  const existing = seedSchools.map((entry) => {
     const [name, location, region, board, grades, rating, fees, feeValue, image, featured, established, students, accent, description, features] = entry;
-    return { name, location, region, board, grades, rating, fees, feeValue, image, featured, established, students, accent, description, features };
-  }));
-  console.log(`Seeded ${seedSchools.length} schools`);
+    return { name, location, region, schoolType: "Day School", board, grades, rating, fees, feeValue, image, featured, established, students, accent, description, features };
+  });
+  const additional = additionalSchools.map((entry) => {
+    const [name, location, region, schoolType, board, grades, rating, fees, feeValue, image, featured, established, students, accent, description, features] = entry;
+    return { name, location, region, schoolType, board, grades, rating, fees, feeValue, image, featured, established, students, accent, description, features };
+  });
+  await School.insertMany([...existing, ...additional]);
+  console.log(`Seeded ${existing.length + additional.length} schools`);
   await mongoose.disconnect();
 }
 
