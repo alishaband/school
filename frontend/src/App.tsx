@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, Bot, BookOpen, Check, Heart, Menu, MessageCircle, Search, Sparkles, Star, X } from "lucide-react";
+import { ArrowRight, Bot, BookOpen, Check, ExternalLink, Heart, Menu, MessageCircle, Search, Sparkles, Star, X } from "lucide-react";
 import { createPaymentOrder, fetchSchools, login, recommend, register } from "./api";
 import { schools as fallbackSchools } from "./data";
 import type { AuthUser, Recommendation, School } from "./types";
@@ -64,6 +64,7 @@ function App() {
   const [assistantStep, setAssistantStep] = useState(0);
   const [assistantAnswers, setAssistantAnswers] = useState<string[]>([]);
   const [assistantComplete, setAssistantComplete] = useState(false);
+  const [showAllSchools, setShowAllSchools] = useState(false);
 
   useEffect(() => {
     fetchSchools()
@@ -82,6 +83,7 @@ function App() {
     (!region || school.region === region) &&
     (!board || school.board === board)
   ), [schools, query, region, board]);
+  const visibleSchools = showAllSchools ? filtered : filtered.slice(0, 6);
 
   const notify = (message: string) => {
     setToast(message);
@@ -232,13 +234,15 @@ function App() {
           <div className="mb-8 flex gap-2 overflow-x-auto pb-2">{["", "CBSE", "ICSE", "IB", "IGCSE", "SSC"].map((item) => <button key={item} onClick={() => setBoard(item)} className={`whitespace-nowrap rounded-full border px-5 py-2 text-sm font-semibold ${board === item ? "border-violet bg-violet text-white" : "bg-white"}`}>{item || "All boards"}</button>)}</div>
           <p className="mb-5 text-sm text-slate-500"><strong className="text-ink">{filtered.length}</strong> schools found</p>
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {filtered.map((school) => (
-              <article key={school._id} className="overflow-hidden rounded-md border border-slate-200 bg-white transition hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg">
-                <div className="relative h-52"><img className="h-full w-full object-cover" src={school.image} alt={school.name} loading="lazy" /><span className="absolute left-3 top-3 rounded bg-violet px-2 py-1 text-[10px] font-bold uppercase text-white">{school.board}</span><button onClick={() => toggleFavorite(school._id)} className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-white shadow"><Heart size={17} fill={favorites.includes(school._id) ? "#f59e0b" : "none"} className={favorites.includes(school._id) ? "text-coral" : ""} /></button></div>
+            {visibleSchools.map((school) => (
+              <article key={school._id} className="relative overflow-hidden rounded-md border border-slate-200 bg-white transition hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg">
+                <a href={`https://www.google.com/search?q=${encodeURIComponent(school.name + " Mumbai")}`} target="_blank" rel="noreferrer" className="relative block h-52"><img className="h-full w-full object-cover" src={school.image} alt={school.name} loading="lazy" /><span className="absolute left-3 top-3 rounded bg-violet px-2 py-1 text-[10px] font-bold uppercase text-white">{school.board}</span></a>
+                <button onClick={() => toggleFavorite(school._id)} className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-white shadow" aria-label={`Save ${school.name}`}><Heart size={17} fill={favorites.includes(school._id) ? "#f59e0b" : "none"} className={favorites.includes(school._id) ? "text-coral" : ""} /></button>
                 <div className="p-5"><div className="flex justify-between text-xs text-slate-500"><span>{school.location}</span><span className="font-bold text-amber-600"><Star size={12} className="inline fill-amber-400" /> {school.rating}</span></div><h3 className="mt-3 font-display text-lg font-extrabold">{school.name}</h3><p className="mt-2 line-clamp-2 text-sm leading-relaxed text-slate-500">{school.description}</p><div className="mt-4 flex items-end justify-between border-t pt-4"><div><small className="text-[10px] uppercase text-slate-400">Annual fees</small><strong className="block text-sm">{school.fees}</strong></div><button onClick={() => setSelected(school)} className="text-sm font-bold text-violet">View details</button></div></div>
               </article>
             ))}
           </div>
+          {filtered.length > 6 && <button onClick={() => setShowAllSchools((current) => !current)} className="mx-auto mt-8 block rounded-md border border-violet px-6 py-3 text-sm font-bold text-violet hover:bg-violet hover:text-white">{showAllSchools ? "Show fewer schools" : `View all ${filtered.length} schools`}</button>}
           {!filtered.length && <div className="rounded-2xl border bg-white py-16 text-center"><h3 className="font-display text-xl font-bold">No schools found</h3><p className="mt-2 text-slate-500">Try changing your filters.</p></div>}
         </section>
 
@@ -246,8 +250,16 @@ function App() {
           <div className="mx-auto max-w-7xl px-5"><div className="text-center"><p className="text-xs font-bold uppercase tracking-[.18em] text-violet">Simple and stress-free</p><h2 className="mt-3 font-display text-4xl font-extrabold">Three steps to a better shortlist</h2></div><div className="mt-12 grid gap-5 md:grid-cols-3">{[["01", "Discover", "Search by location, board, grade and what matters to your family."], ["02", "Compare", "Review fees, curriculum, facilities and ratings side by side."], ["03", "Connect", "Save favourites and get practical guidance from an expert."]].map(([number, title, copy]) => <article key={number} className="relative rounded-2xl border border-violet/10 bg-white p-8"><span className="absolute right-6 top-4 font-display text-4xl font-extrabold text-violet/10">{number}</span><h3 className="font-display text-xl font-extrabold">{title}</h3><p className="mt-3 text-sm leading-relaxed text-slate-500">{copy}</p></article>)}</div></div>
         </section>
 
-        <section id="guides" className="mx-auto my-24 max-w-7xl px-5">
-          <div className="grid items-center gap-10 rounded-md bg-[#17366b] px-8 py-14 text-white md:grid-cols-2 md:px-14"><div><p className="text-xs font-bold uppercase tracking-[.18em] text-blue-200">Parents' guide</p><h2 className="mt-4 font-display text-4xl font-extrabold">Choosing a school shouldn't feel overwhelming.</h2><p className="mt-5 text-blue-100">Get a practical, no-pressure guide to evaluating schools and asking the right questions.</p><button onClick={() => setChatOpen(true)} className="mt-7 rounded-md bg-[#f59e0b] px-5 py-3 font-bold text-white">Get AI recommendations</button></div><div className="rounded-md bg-white p-8 text-ink shadow-2xl"><span className="rounded bg-orange-100 px-2 py-1 text-[10px] font-bold text-orange-700">FREE GUIDE</span><h3 className="mt-8 font-display text-2xl font-extrabold">The thoughtful parent's school checklist</h3><p className="mt-3 text-sm text-slate-500">12 essential questions for your school visits.</p><button onClick={() => notify("Checklist downloaded")} className="mt-6 w-full rounded-md border py-3 font-bold text-violet">Download checklist</button></div></div>
+        <section id="guides" className="mx-auto my-20 max-w-7xl px-5">
+          <div className="rounded-md bg-[#17366b] px-6 py-8 text-white md:px-10">
+            <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+              <div><p className="text-xs font-bold uppercase tracking-[.18em] text-blue-200">Explore Mumbai schools</p><h2 className="mt-2 font-display text-2xl font-extrabold md:text-3xl">Visit official school websites</h2><p className="mt-2 text-sm text-blue-100">Open the school’s official information and admissions page in a new tab.</p></div>
+              <button onClick={() => setChatOpen(true)} className="shrink-0 rounded-md bg-[#f59e0b] px-5 py-3 text-sm font-bold text-white">Find my matches</button>
+            </div>
+            <div className="mt-6 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {fallbackSchools.map((school) => <a key={school._id} href={`https://www.google.com/search?q=${encodeURIComponent(school.name + " official website Mumbai")}`} target="_blank" rel="noreferrer" className="flex items-center justify-between rounded-md border border-white/15 bg-white/10 px-4 py-3 text-sm font-semibold hover:bg-white hover:text-[#17366b]"><span className="truncate">{school.name}</span><ExternalLink size={14} className="ml-3 shrink-0" /></a>)}
+            </div>
+          </div>
         </section>
 
         <section className="mx-auto mb-24 max-w-7xl px-5"><div className="flex flex-col items-start justify-between gap-6 rounded-2xl border bg-white p-8 md:flex-row md:items-center"><div><h2 className="font-display text-3xl font-extrabold">Want expert guidance?</h2><p className="mt-2 text-slate-500">Unlock a personalised shortlist and a 30-minute consultation.</p></div><button onClick={() => setModal("payment")} className="rounded-xl bg-violet px-6 py-3 font-bold text-white">Book for ₹499</button></div></section>
