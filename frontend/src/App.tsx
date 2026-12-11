@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, Bot, BookOpen, Check, ExternalLink, Heart, Menu, MessageCircle, Search, Sparkles, Star, X } from "lucide-react";
+import { ArrowRight, Bot, BookOpen, Building2, Check, ExternalLink, GraduationCap, Heart, Laptop, Landmark, Menu, MessageCircle, Search, ShieldCheck, Sparkles, Star, Users, X, Zap } from "lucide-react";
 import { createPaymentOrder, fetchSchools, login, recommend, register } from "./api";
 import { schools as fallbackSchools } from "./data";
 import type { AuthUser, Recommendation, School } from "./types";
 
 type ModalState = "auth" | "recommend" | "payment" | null;
+
+type QuizKind = "stream" | "eligibility" | "board";
 
 function schoolImageFallback(name: string): string {
   const initials = name.split(" ").slice(0, 2).map((word) => word[0]).join("").toUpperCase();
@@ -75,6 +77,7 @@ function App() {
   const [assistantAnswers, setAssistantAnswers] = useState<string[]>([]);
   const [assistantComplete, setAssistantComplete] = useState(false);
   const [showAllSchools, setShowAllSchools] = useState(false);
+  const [quizKind, setQuizKind] = useState<QuizKind | null>(null);
 
   useEffect(() => {
     fetchSchools()
@@ -148,6 +151,14 @@ function App() {
     }
   };
 
+  const openQuiz = (kind: QuizKind) => {
+    setQuizKind(kind);
+    setAssistantAnswers([]);
+    setAssistantStep(0);
+    setAssistantComplete(false);
+    setChatOpen(true);
+  };
+
   const answerAssistant = (answer: string) => {
     const answers = [...assistantAnswers, answer];
     setAssistantAnswers(answers);
@@ -199,19 +210,23 @@ function App() {
             <span className="grid h-9 w-9 place-items-center rounded-md bg-white text-violet"><BookOpen size={20} /></span>
             School<span className="text-[#7fc7ff]">Scout</span>
           </a>
-          <nav className="hidden items-center gap-8 text-sm font-semibold md:flex">
+          <nav className="hidden items-center gap-7 text-sm font-semibold lg:flex">
             <a href="#schools">Explore schools</a><a href="#how">How it works</a><a href="#guides">Parent guides</a>
           </nav>
-          <div className="hidden items-center gap-3 md:flex">
+          <label className="hidden w-full max-w-xs items-center gap-2 rounded-md bg-white px-3 text-slate-500 md:flex">
+            <Search size={16} />
+            <input value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 py-2 text-sm text-ink outline-none" placeholder="Search school or location" />
+          </label>
+          <div className="hidden items-center gap-3 lg:flex">
             <button className="relative grid h-10 w-10 place-items-center rounded-full border border-white/30 bg-white/10" aria-label="Saved schools">
               <Heart size={18} /><span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-[#f59e0b] px-1 text-[10px] font-bold text-white">{favorites.length}</span>
             </button>
             {user ?             <button onClick={logout} className="rounded-md border border-white/40 px-4 py-2 text-sm font-bold">Hi, {user.name}</button> :
             <button onClick={() => setModal("auth")} className="rounded-md border border-white px-5 py-2.5 text-sm font-bold text-white hover:bg-white hover:text-[#17366b]">Sign in</button>}
           </div>
-          <button className="md:hidden" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle menu">{menuOpen ? <X /> : <Menu />}</button>
+          <button className="lg:hidden" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle menu">{menuOpen ? <X /> : <Menu />}</button>
         </div>
-        {menuOpen && <nav className="grid gap-4 border-t border-white/10 bg-[#17366b] px-5 py-5 font-semibold md:hidden"><a href="#schools">Explore schools</a><a href="#how">How it works</a><a href="#guides">Parent guides</a><button onClick={() => setModal("auth")} className="rounded-md bg-white px-4 py-3 text-[#17366b]">Sign in</button></nav>}
+        {menuOpen && <nav className="grid gap-4 border-t border-white/10 bg-[#17366b] px-5 py-5 font-semibold lg:hidden"><label className="flex items-center gap-2 rounded-md bg-white px-3 text-slate-500"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 py-2 text-sm text-ink outline-none" placeholder="Search school or location" /></label><a href="#schools">Explore schools</a><a href="#how">How it works</a><a href="#guides">Parent guides</a><button onClick={() => setModal("auth")} className="rounded-md bg-white px-4 py-3 text-[#17366b]">Sign in</button></nav>}
       </header>
 
       <main>
@@ -232,6 +247,21 @@ function App() {
               <img className="h-[470px] w-full rounded-md object-cover shadow-2xl ring-1 ring-white/20" src="https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=900&q=85" alt="Students in a classroom" />
               <div className="absolute -left-8 top-14 rounded-md bg-white p-4 text-ink shadow-xl"><strong className="block text-sm">Compare schools</strong><span className="text-xs text-slate-500">Side-by-side insights</span></div>
               <div className="absolute -right-5 bottom-10 rounded-md bg-white p-4 text-ink shadow-xl"><strong className="block text-sm">Parent approved</strong><span className="text-xs text-slate-500">Real ratings and reviews</span></div>
+            </div>
+          </div>
+        </section>
+
+        <section className="bg-white py-16">
+          <div className="mx-auto max-w-7xl px-5">
+            <p className="text-xs font-bold uppercase tracking-[.18em] text-violet">Browse your way</p>
+            <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight md:text-4xl">Explore schools by category</h2>
+            <p className="mt-2 text-slate-500">Discover day, boarding and online schools across Mumbai.</p>
+            <div className="mt-8 grid gap-5 md:grid-cols-3">
+              {[
+                { title: "Day School", copy: "15 curated Mumbai schools", icon: Landmark, color: "bg-blue-50 text-violet", action: () => { setRegion(""); setBoard(""); document.getElementById("schools")?.scrollIntoView({ behavior: "smooth" }); } },
+                { title: "Boarding School", copy: "Residential and campus options", icon: Building2, color: "bg-orange-50 text-orange-700", action: () => { setQuery("boarding"); document.getElementById("schools")?.scrollIntoView({ behavior: "smooth" }); } },
+                { title: "Online School", copy: "Flexible digital learning", icon: Laptop, color: "bg-green-50 text-green-700", action: () => { setQuery("online"); document.getElementById("schools")?.scrollIntoView({ behavior: "smooth" }); } }
+              ].map(({ title, copy, icon: Icon, color, action }) => <button key={title} onClick={action} className="group rounded-md border border-slate-200 bg-white p-6 text-left shadow-sm hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg"><span className={`grid h-14 w-14 place-items-center rounded-md ${color}`}><Icon size={26} /></span><h3 className="mt-5 font-display text-xl font-extrabold">{title}</h3><p className="mt-1 text-sm text-slate-500">{copy}</p><span className="mt-5 inline-flex items-center gap-1 text-sm font-bold text-violet">Explore <ArrowRight size={14} className="transition group-hover:translate-x-1" /></span></button>)}
             </div>
           </div>
         </section>
@@ -258,6 +288,32 @@ function App() {
 
         <section id="how" className="bg-[#eef4fb] py-20">
           <div className="mx-auto max-w-7xl px-5"><div className="text-center"><p className="text-xs font-bold uppercase tracking-[.18em] text-violet">Simple and stress-free</p><h2 className="mt-3 font-display text-4xl font-extrabold">Three steps to a better shortlist</h2></div><div className="mt-12 grid gap-5 md:grid-cols-3">{[["01", "Discover", "Search by location, board, grade and what matters to your family."], ["02", "Compare", "Review fees, curriculum, facilities and ratings side by side."], ["03", "Connect", "Save favourites and get practical guidance from an expert."]].map(([number, title, copy]) => <article key={number} className="relative rounded-2xl border border-violet/10 bg-white p-8"><span className="absolute right-6 top-4 font-display text-4xl font-extrabold text-violet/10">{number}</span><h3 className="font-display text-xl font-extrabold">{title}</h3><p className="mt-3 text-sm leading-relaxed text-slate-500">{copy}</p></article>)}</div></div>
+        </section>
+
+        <section className="bg-white py-20">
+          <div className="mx-auto max-w-7xl px-5">
+            <div className="text-center"><p className="text-xs font-bold uppercase tracking-[.18em] text-violet">Simple admission support</p><h2 className="mt-2 font-display text-3xl font-extrabold md:text-4xl">Make your admission journey easier</h2><p className="mt-2 text-slate-500">Move from discovery to a confident decision with clear support.</p></div>
+            <div className="mt-10 grid gap-5 md:grid-cols-3">
+              {[
+                { title: "Discovery", copy: "Explore schools by location, board, grade and budget.", icon: Search, color: "bg-blue-50 text-violet", button: "Search now", action: () => document.getElementById("schools")?.scrollIntoView({ behavior: "smooth" }) },
+                { title: "Comparison", copy: "Compare fees, facilities, curriculum and parent ratings.", icon: GraduationCap, color: "bg-green-50 text-green-700", button: "Compare schools", action: () => document.getElementById("schools")?.scrollIntoView({ behavior: "smooth" }) },
+                { title: "Counselling", copy: "Get personalised guidance for your child's next step.", icon: Users, color: "bg-purple-50 text-purple-700", button: "Get free counselling", action: () => setModal("recommend") }
+              ].map(({ title, copy, icon: Icon, color, button, action }) => <article key={title} className="rounded-md border border-slate-200 bg-white p-6 text-center shadow-sm"><span className={`mx-auto grid h-14 w-14 place-items-center rounded-md ${color}`}><Icon size={25} /></span><h3 className="mt-5 font-display text-xl font-extrabold">{title}</h3><p className="mt-2 min-h-12 text-sm leading-relaxed text-slate-500">{copy}</p><button onClick={action} className="mt-5 rounded-md border border-violet px-5 py-2.5 text-sm font-bold text-violet hover:bg-violet hover:text-white">{button} <ArrowRight size={14} className="ml-1 inline" /></button></article>)}
+            </div>
+          </div>
+        </section>
+
+        <section className="bg-[#eef4fb] py-20">
+          <div className="mx-auto max-w-7xl px-5">
+            <div className="text-center"><p className="text-xs font-bold uppercase tracking-[.18em] text-violet">Quick guidance</p><h2 className="mt-2 font-display text-3xl font-extrabold md:text-4xl">Take our quiz: find the perfect path</h2><p className="mt-2 text-slate-500">Choose a short, no-sign-up guide for your child.</p></div>
+            <div className="mt-10 grid gap-5 md:grid-cols-3">
+              {[
+                { kind: "stream" as const, title: "Stream Selector", subtitle: "Class 6–12 · 4 questions", copy: "Discover a learning path based on interests, strengths and goals.", icon: Zap, color: "bg-blue-50 text-violet", button: "Start quiz", badge: "FOR STUDENTS" },
+                { kind: "eligibility" as const, title: "School Age Eligibility Checker", subtitle: "Nursery to Class 12 · 4 questions", copy: "Check the right grade and admission readiness for your child.", icon: ShieldCheck, color: "bg-green-50 text-green-700", button: "Check eligibility", badge: "FOR PARENTS" },
+                { kind: "board" as const, title: "Board Adviser", subtitle: "All classes · 4 questions", copy: "Compare CBSE, ICSE, IB and other boards for your priorities.", icon: Landmark, color: "bg-purple-50 text-purple-700", button: "Start quiz", badge: "FOR PARENTS" }
+              ].map(({ kind, title, subtitle, copy, icon: Icon, color, button, badge }) => <article key={kind} className="rounded-md border border-slate-200 bg-white p-6 shadow-sm"><div className="flex items-start justify-between"><span className={`grid h-12 w-12 place-items-center rounded-md ${color}`}><Icon size={23} /></span><span className="rounded-full border border-violet/30 px-3 py-1 text-[10px] font-bold tracking-wider text-violet">{badge}</span></div><h3 className="mt-5 font-display text-xl font-extrabold">{title}</h3><p className="mt-1 text-xs text-slate-400">{subtitle}</p><p className="mt-4 min-h-16 text-sm leading-relaxed text-slate-500">{copy}</p><ul className="mt-4 grid gap-2 text-xs text-slate-600"><li className="flex items-center gap-2"><Check size={14} className="text-green-600" /> Personalised recommendations</li><li className="flex items-center gap-2"><Check size={14} className="text-green-600" /> No sign-up required</li></ul><button onClick={() => openQuiz(kind)} className="mt-6 w-full rounded-md bg-violet px-5 py-3 text-sm font-bold text-white hover:bg-[#135c9e]">{button} <ArrowRight size={14} className="ml-1 inline" /></button></article>)}
+            </div>
+          </div>
         </section>
 
         <section id="guides" className="mx-auto my-20 max-w-7xl px-5">
@@ -287,7 +343,7 @@ function App() {
       {toast && <div className="fixed bottom-6 left-1/2 z-[60] -translate-x-1/2 rounded-lg bg-ink px-5 py-3 text-sm font-semibold text-white shadow-xl">{toast}</div>}
       <button onClick={() => setChatOpen(!chatOpen)} className="fixed bottom-6 right-6 z-40 grid h-14 w-14 place-items-center rounded-full bg-violet text-white shadow-2xl" aria-label="Open Scout AI chat">{chatOpen ? <X /> : <MessageCircle />}</button>
       {chatOpen && <div className="fixed bottom-24 right-4 z-40 flex max-h-[78vh] w-[calc(100%-2rem)] max-w-md flex-col overflow-hidden rounded-2xl border bg-white shadow-2xl sm:right-6">
-        <div className="flex items-center gap-3 bg-violet px-4 py-4 text-white"><span className="grid h-9 w-9 place-items-center rounded-full bg-white/15"><Bot size={19} /></span><div><strong>Scout AI</strong><p className="text-xs text-violet-100">Find your closest school matches</p></div></div>
+        <div className="flex items-center gap-3 bg-violet px-4 py-4 text-white"><span className="grid h-9 w-9 place-items-center rounded-full bg-white/15"><Bot size={19} /></span><div><strong>{quizKind ? "School Quiz" : "Scout AI"}</strong><p className="text-xs text-violet-100">{quizKind ? "A quick personalised guide" : "Find your closest school matches"}</p></div></div>
         <div className="overflow-y-auto p-4">
           {!assistantComplete ? <>
             <div className="mb-4 flex items-center justify-between text-xs"><span className="font-bold text-violet">Question {assistantStep + 1} of {assistantQuestions.length}</span><span className="text-slate-400">{Math.round(((assistantStep + 1) / assistantQuestions.length) * 100)}%</span></div>
