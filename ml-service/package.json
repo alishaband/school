@@ -1,0 +1,10 @@
+{
+  "name": "@schoolscout/ml-service",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "python -m uvicorn app:app --reload --port 8000",
+    "start": "python -m uvicorn app:app --host 0.0.0.0 --port 8000",
+    "test": "python -m pytest"
+  }
+}

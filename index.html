@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Discover and compare 15 leading schools across Mumbai.">
+  <title>SchoolScout Mumbai | Find the right school</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#" aria-label="SchoolScout home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48"><path d="M7 20 24 9l17 11-17 11L7 20Z"/><path d="M13 25v9c6 5 16 5 22 0v-9"/><path d="M41 20v14"/></svg>
+      </span>
+      <span>School<span>Scout</span></span>
+    </a>
+    <nav class="desktop-nav" aria-label="Main navigation">
+      <a href="#schools">Explore schools</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="#guides">Parent guides</a>
+    </nav>
+    <div class="header-actions">
+      <button class="icon-button" id="favoritesButton" aria-label="View saved schools">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.7-7.5 1.1-1.1a5.5 5.5 0 0 0 0-7.8Z"/></svg>
+        <span class="favorites-count" id="favoritesCount">0</span>
+      </button>
+      <button class="primary-button small" data-open-consultation>Get expert help</button>
+      <button class="menu-button" id="menuButton" aria-label="Open menu" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </header>
+
+  <div class="mobile-nav" id="mobileNav">
+    <a href="#schools">Explore schools</a>
+    <a href="#how-it-works">How it works</a>
+    <a href="#guides">Parent guides</a>
+    <button class="primary-button" data-open-consultation>Get expert help</button>
+  </div>
+
+  <main>
+    <section class="hero">
+      <div class="hero-orb hero-orb-one"></div>
+      <div class="hero-orb hero-orb-two"></div>
+      <div class="hero-content">
+        <div class="eyebrow"><span></span> Mumbai's school search, simplified</div>
+        <h1>Find a school where your child will <em>thrive.</em></h1>
+        <p>Explore trusted schools across Mumbai, compare what matters, and make your shortlist with confidence.</p>
+
+        <form class="search-panel" id="searchForm">
+          <label class="search-field">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+            <span class="sr-only">Search schools</span>
+            <input id="searchInput" type="search" placeholder="Search school, locality or board" autocomplete="off">
+          </label>
+          <label class="select-field">
+            <span class="sr-only">Select location</span>
+            <select id="locationFilter">
+              <option value="">All Mumbai</option>
+              <option value="South Mumbai">South Mumbai</option>
+              <option value="Western Suburbs">Western Suburbs</option>
+              <option value="Eastern Suburbs">Eastern Suburbs</option>
+              <option value="Navi Mumbai">Navi Mumbai</option>
+              <option value="Thane">Thane</option>
+            </select>
+          </label>
+          <button class="primary-button search-submit" type="submit">Search schools</button>
+        </form>
+
+        <div class="hero-trust">
+          <div class="avatar-stack" aria-hidden="true">
+            <span>AS</span><span>RM</span><span>NK</span><span>+</span>
+          </div>
+          <div><strong>4.8/5 parent rating</strong><small>Trusted by 2,000+ Mumbai families</small></div>
+        </div>
+      </div>
+
+      <div class="hero-visual" aria-hidden="true">
+        <div class="hero-photo">
+          <img src="https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=900&q=85" alt="">
+          <div class="photo-caption">
+            <span class="caption-icon">✓</span>
+            <div><strong>Curated choices</strong><small>15 schools selected for you</small></div>
+          </div>
+        </div>
+        <div class="floating-card floating-card-top">
+          <span class="mini-icon">◎</span>
+          <div><strong>Compare schools</strong><small>Side-by-side insights</small></div>
+        </div>
+        <div class="floating-card floating-card-bottom">
+          <span class="mini-icon coral">★</span>
+          <div><strong>Parent approved</strong><small>Real reviews & ratings</small></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="trust-strip" aria-label="Platform highlights">
+      <div><strong>15</strong><span>Curated schools</span></div>
+      <div><strong>5</strong><span>Mumbai regions</span></div>
+      <div><strong>8+</strong><span>Education boards</span></div>
+      <div><strong>100%</strong><span>Free to explore</span></div>
+    </section>
+
+    <section class="schools-section" id="schools">
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow"><span></span> Explore Mumbai</div>
+          <h2>Schools worth knowing</h2>
+          <p>Handpicked options for every kind of learner and every kind of family.</p>
+        </div>
+        <button class="text-button" id="clearFilters">Clear filters <span>→</span></button>
+      </div>
+
+      <div class="filter-bar">
+        <div class="filter-scroll" role="group" aria-label="Filter schools by board">
+          <button class="filter-chip active" data-board="">All boards</button>
+          <button class="filter-chip" data-board="CBSE">CBSE</button>
+          <button class="filter-chip" data-board="ICSE">ICSE</button>
+          <button class="filter-chip" data-board="IB">IB</button>
+          <button class="filter-chip" data-board="IGCSE">IGCSE</button>
+          <button class="filter-chip" data-board="SSC">SSC</button>
+        </div>
+        <label class="sort-select">
+          <span>Sort:</span>
+          <select id="sortSelect">
+            <option value="recommended">Recommended</option>
+            <option value="rating">Highest rated</option>
+            <option value="fees">Lowest fees</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="results-meta">
+        <p><strong id="resultCount">15</strong> schools found</p>
+        <div class="view-switch" aria-label="View options">
+          <button class="active" data-view="grid" aria-label="Grid view">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+          </button>
+          <button data-view="list" aria-label="List view">
+            <svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3" cy="6" r="1"/><circle cx="3" cy="12" r="1"/><circle cx="3" cy="18" r="1"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="school-grid" id="schoolGrid" aria-live="polite"></div>
+      <div class="empty-state" id="emptyState" hidden>
+        <div>⌕</div>
+        <h3>No schools found</h3>
+        <p>Try changing your search or filters.</p>
+        <button class="secondary-button" id="emptyClear">Reset search</button>
+      </div>
+      <button class="load-more" id="loadMore">Show more schools <span>↓</span></button>
+    </section>
+
+    <section class="how-section" id="how-it-works">
+      <div class="section-heading centered">
+        <div>
+          <div class="eyebrow"><span></span> Simple & stress-free</div>
+          <h2>Three steps to a better shortlist</h2>
+          <p>We help you move from endless tabs to confident decisions.</p>
+        </div>
+      </div>
+      <div class="steps">
+        <article>
+          <span class="step-number">01</span>
+          <div class="step-icon violet">⌕</div>
+          <h3>Discover</h3>
+          <p>Search by location, board, grade and what matters to your family.</p>
+        </article>
+        <article>
+          <span class="step-number">02</span>
+          <div class="step-icon coral">⇄</div>
+          <h3>Compare</h3>
+          <p>Review fees, curriculum, facilities and parent ratings side by side.</p>
+        </article>
+        <article>
+          <span class="step-number">03</span>
+          <div class="step-icon green">✓</div>
+          <h3>Connect</h3>
+          <p>Save favourites and get practical guidance from a school expert.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="guide-section" id="guides">
+      <div class="guide-copy">
+        <div class="eyebrow light"><span></span> Parents' guide</div>
+        <h2>Choosing a school shouldn't feel overwhelming.</h2>
+        <p>Get a practical, no-pressure guide to evaluating schools and asking the right questions during visits.</p>
+        <button class="light-button" data-open-consultation>Talk to a school expert <span>→</span></button>
+      </div>
+      <div class="guide-card">
+        <span class="guide-tag">FREE GUIDE</span>
+        <div class="guide-illustration">
+          <span class="guide-book">?</span>
+          <span class="guide-star one">✦</span>
+          <span class="guide-star two">✦</span>
+        </div>
+        <h3>The thoughtful parent’s school checklist</h3>
+        <p>12 questions to ask before you decide.</p>
+        <button id="downloadGuide">Download checklist <span>↓</span></button>
+      </div>
+    </section>
+
+    <section class="cta-section">
+      <div>
+        <div class="eyebrow"><span></span> We're here to help</div>
+        <h2>Not sure where to start?</h2>
+        <p>Tell us about your child. Our friendly experts will help you build a shortlist that fits.</p>
+      </div>
+      <button class="primary-button" data-open-consultation>Get free expert help <span>→</span></button>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-brand">
+      <a class="brand" href="#"><span class="brand-mark"><svg viewBox="0 0 48 48"><path d="M7 20 24 9l17 11-17 11L7 20Z"/><path d="M13 25v9c6 5 16 5 22 0v-9"/><path d="M41 20v14"/></svg></span><span>School<span>Scout</span></span></a>
+      <p>Helping Mumbai families find schools with clarity and confidence.</p>
+    </div>
+    <div class="footer-links">
+      <div><strong>Explore</strong><a href="#schools">Schools</a><a href="#how-it-works">How it works</a><a href="#guides">Guides</a></div>
+      <div><strong>Popular areas</strong><a href="#" data-location-link="Western Suburbs">Western suburbs</a><a href="#" data-location-link="South Mumbai">South Mumbai</a><a href="#" data-location-link="Navi Mumbai">Navi Mumbai</a></div>
+      <div><strong>Support</strong><a href="mailto:hello@schoolscout.example">Contact us</a><a href="#privacy">Privacy</a><a href="#terms">Terms</a></div>
+    </div>
+    <p class="copyright">© 2026 SchoolScout. Built for Mumbai families.</p>
+  </footer>
+
+  <dialog class="modal" id="schoolModal">
+    <button class="modal-close" data-close-modal aria-label="Close">×</button>
+    <div id="schoolModalContent"></div>
+  </dialog>
+
+  <dialog class="modal consultation-modal" id="consultationModal">
+    <button class="modal-close" data-close-consultation aria-label="Close">×</button>
+    <div class="consultation-intro">
+      <span class="modal-icon">✦</span>
+      <h2>Let’s find your fit</h2>
+      <p>Share a few details and we’ll help you discover suitable Mumbai schools.</p>
+    </div>
+    <form id="consultationForm">
+      <label>Parent’s name<input name="name" required placeholder="Your name"></label>
+      <label>Phone number<input name="phone" required pattern="[0-9 +()-]{10,}" placeholder="+91 98765 43210"></label>
+      <label>Child’s grade<select name="grade" required><option value="">Select grade</option><option>Nursery – KG</option><option>Class 1 – 5</option><option>Class 6 – 8</option><option>Class 9 – 10</option><option>Class 11 – 12</option></select></label>
+      <label>Preferred area<select name="area"><option>Any area in Mumbai</option><option>South Mumbai</option><option>Western Suburbs</option><option>Eastern Suburbs</option><option>Navi Mumbai</option><option>Thane</option></select></label>
+      <button class="primary-button" type="submit">Request free guidance</button>
+      <small>By continuing, you agree to be contacted about school options.</small>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

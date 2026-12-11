@@ -1,0 +1,37 @@
+import { Router } from "express";
+import { z } from "zod";
+import { School } from "../models/School.js";
+
+export const schoolRouter = Router();
+
+schoolRouter.get("/", async (req, res, next) => {
+  try {
+    const query = z.object({
+      board: z.string().optional(),
+      region: z.string().optional(),
+      search: z.string().trim().max(100).optional(),
+      limit: z.coerce.number().int().min(1).max(50).default(50)
+    }).parse(req.query);
+    const filter: Record<string, unknown> = {};
+    if (query.board) filter.board = query.board;
+    if (query.region) filter.region = query.region;
+    if (query.search) filter.$text = { $search: query.search };
+    const schools = await School.find(filter).limit(query.limit).sort({ featured: -1, rating: -1 });
+    res.json({ schools, count: schools.length });
+  } catch (error) {
+    next(error);
+  }
+});
+
+schoolRouter.get("/:id", async (req, res, next) => {
+  try {
+    const school = await School.findById(req.params.id);
+    if (!school) {
+      res.status(404).json({ error: "School not found" });
+      return;
+    }
+    res.json({ school });
+  } catch (error) {
+    next(error);
+  }
+});
