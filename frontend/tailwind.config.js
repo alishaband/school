@@ -4,10 +4,10 @@ export default {
   theme: {
     extend: {
       colors: {
-        ink: "#17142b",
-        violet: "#5f46d6",
-        coral: "#f27867",
-        cream: "#fbfaf7"
+        ink: "#1a2348",
+        violet: "#1978cd",
+        coral: "#f59e0b",
+        cream: "#f7f9fc"
       },
       fontFamily: {
         sans: ["DM Sans", "sans-serif"],
