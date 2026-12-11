@@ -36,3 +36,16 @@ The frontend runs at `http://localhost:5173`, API at `http://localhost:5000`, an
 ## Production
 
 Set `JWT_SECRET`, `MONGODB_URI`, `RAZORPAY_KEY_ID`, and `RAZORPAY_KEY_SECRET` in the deployment environment. Use HTTPS and a managed MongoDB instance. The frontend is served by Nginx and proxies `/api` to Express.
+
+## Vercel deployment
+
+The repository includes a Vercel serverless entry point for Express and Vite SPA rewrites. Configure these project environment variables in Vercel:
+
+- `MONGODB_URI`
+- `JWT_SECRET`
+- `CLIENT_URL` (the deployed Vercel URL)
+- `ML_SERVICE_URL` (a separately hosted FastAPI service)
+- `RAZORPAY_KEY_ID`
+- `RAZORPAY_KEY_SECRET`
+
+Deploy from the repository root with `npx vercel --prod`.
