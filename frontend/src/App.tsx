@@ -1,43 +1,47 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, Bot, BookOpen, Check, Heart, Menu, MessageCircle, Search, Send, Sparkles, Star, X } from "lucide-react";
+import { ArrowRight, Bot, BookOpen, Check, Heart, Menu, MessageCircle, Search, Sparkles, Star, X } from "lucide-react";
 import { createPaymentOrder, fetchSchools, login, recommend, register } from "./api";
 import { schools as fallbackSchools } from "./data";
 import type { AuthUser, Recommendation, School } from "./types";
 
 type ModalState = "auth" | "recommend" | "payment" | null;
-type ChatMessage = { role: "bot" | "user"; text: string };
 
-const quizQuestions = [
+const assistantQuestions = [
   {
-    question: "Which learning style suits your child best?",
+    question: "Which board would you prefer?",
     options: [
-      { label: "Structured and exam-focused", value: "CBSE" },
-      { label: "Balanced academics and activities", value: "ICSE" },
-      { label: "Inquiry-led and international", value: "IB" }
+      { label: "CBSE", value: "CBSE" },
+      { label: "ICSE", value: "ICSE" },
+      { label: "IB", value: "IB" },
+      { label: "Any board", value: "" }
     ]
   },
   {
-    question: "Where would a manageable commute be?",
+    question: "Which Mumbai area works best?",
     options: [
       { label: "South Mumbai", value: "South Mumbai" },
       { label: "Western suburbs", value: "Western Suburbs" },
-      { label: "Navi Mumbai or Thane", value: "Navi Mumbai" }
+      { label: "Eastern suburbs", value: "Eastern Suburbs" },
+      { label: "Navi Mumbai or Thane", value: "Navi Mumbai" },
+      { label: "Any area", value: "" }
     ]
   },
   {
-    question: "What matters most in a school?",
-    options: [
-      { label: "Strong academics", value: "academics" },
-      { label: "Sports and creative activities", value: "activities" },
-      { label: "Wellbeing and individual attention", value: "wellbeing" }
-    ]
-  },
-  {
-    question: "What is your annual fee comfort range?",
+    question: "What is your annual fee range?",
     options: [
       { label: "Under ₹1 lakh", value: "100000" },
-      { label: "₹1–3 lakh", value: "300000" },
-      { label: "₹3 lakh or above", value: "600000" }
+      { label: "Under ₹3 lakh", value: "300000" },
+      { label: "Under ₹6 lakh", value: "600000" },
+      { label: "Any budget", value: "1000000" }
+    ]
+  },
+  {
+    question: "What matters most to your child?",
+    options: [
+      { label: "Strong academics", value: "academics" },
+      { label: "Sports and creativity", value: "sports arts" },
+      { label: "Wellbeing and support", value: "wellbeing counselling" },
+      { label: "A balanced experience", value: "balanced" }
     ]
   }
 ];
@@ -57,13 +61,9 @@ function App() {
   const [toast, setToast] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
-  const [chatInput, setChatInput] = useState("");
-  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([
-    { role: "bot", text: "Hi! I’m Scout AI. Ask me about boards, locations, fees or the best school fit for your child." }
-  ]);
-  const [quizStep, setQuizStep] = useState(0);
-  const [quizAnswers, setQuizAnswers] = useState<string[]>([]);
-  const [quizComplete, setQuizComplete] = useState(false);
+  const [assistantStep, setAssistantStep] = useState(0);
+  const [assistantAnswers, setAssistantAnswers] = useState<string[]>([]);
+  const [assistantComplete, setAssistantComplete] = useState(false);
 
   useEffect(() => {
     fetchSchools()
@@ -136,49 +136,42 @@ function App() {
     }
   };
 
-  const handleChat = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const message = chatInput.trim();
-    if (!message) return;
-    const lowerMessage = message.toLowerCase();
-    let response = "I can help with that. Choose a board, area and fee range in the quiz for a personalised shortlist.";
-    if (lowerMessage.includes("cbse")) response = "CBSE options include Ryan International, Podar, DAV Public School, EuroSchool and Ryan International Navi Mumbai.";
-    if (lowerMessage.includes("icse")) response = "Popular ICSE choices include Cathedral & John Connon, Bombay Scottish, Greenlawns and Singhania School.";
-    if (lowerMessage.includes("ib")) response = "For an IB pathway, explore Jamnabai Narsee, Dhirubhai Ambani and NES International.";
-    if (lowerMessage.includes("fee") || lowerMessage.includes("budget")) response = "The listed annual fees range from ₹30K to ₹8L. Use the quiz to filter by your budget.";
-    if (lowerMessage.includes("thane")) response = "In Thane, explore Singhania School and EuroSchool.";
-    if (lowerMessage.includes("navi")) response = "In Navi Mumbai, consider DAV Public School and Ryan International Navi Mumbai.";
-    setChatMessages((current) => [...current, { role: "user", text: message }, { role: "bot", text: response }]);
-    setChatInput("");
-  };
-
-  const answerQuiz = (answer: string) => {
-    const answers = [...quizAnswers, answer];
-    setQuizAnswers(answers);
-    if (quizStep === quizQuestions.length - 1) {
-      setQuizComplete(true);
+  const answerAssistant = (answer: string) => {
+    const answers = [...assistantAnswers, answer];
+    setAssistantAnswers(answers);
+    if (assistantStep === assistantQuestions.length - 1) {
+      setAssistantComplete(true);
       return;
     }
-    setQuizStep((current) => current + 1);
+    setAssistantStep((current) => current + 1);
   };
 
-  const resetQuiz = () => {
-    setQuizAnswers([]);
-    setQuizStep(0);
-    setQuizComplete(false);
+  const resetAssistant = () => {
+    setAssistantAnswers([]);
+    setAssistantStep(0);
+    setAssistantComplete(false);
   };
 
-  const quizMatches = useMemo(() => {
-    const boardPreference = quizAnswers[0];
-    const regionPreference = quizAnswers[1];
-    const budgetPreference = Number(quizAnswers[3] || 600000);
-    return fallbackSchools
+  const assistantMatches = useMemo(() => {
+    const boardPreference = assistantAnswers[0];
+    const regionPreference = assistantAnswers[1];
+    const budgetPreference = Number(assistantAnswers[2] || 1000000);
+    const priorityPreference = assistantAnswers[3]?.toLowerCase() || "";
+    const priorityWords = priorityPreference.split(" ").filter(Boolean);
+    const matches = fallbackSchools
       .filter((school) => (!boardPreference || school.board === boardPreference) &&
-        (!regionPreference || school.region === regionPreference) &&
+        (!regionPreference || school.region === regionPreference ||
+          (regionPreference === "Navi Mumbai" && school.region === "Thane")) &&
         school.feeValue <= budgetPreference)
-      .sort((a, b) => b.rating - a.rating)
-      .slice(0, 3);
-  }, [quizAnswers]);
+      .sort((a, b) => {
+        const aText = `${a.description} ${a.features.join(" ")}`.toLowerCase();
+        const bText = `${b.description} ${b.features.join(" ")}`.toLowerCase();
+        const aPriority = priorityWords.some((word) => aText.includes(word)) ? 1 : 0;
+        const bPriority = priorityWords.some((word) => bText.includes(word)) ? 1 : 0;
+        return bPriority - aPriority || b.rating - a.rating;
+      });
+    return matches.length ? matches : fallbackSchools;
+  }, [assistantAnswers]);
 
   const logout = () => {
     localStorage.removeItem("schoolscout_token");
@@ -195,7 +188,7 @@ function App() {
             School<span className="text-violet">Scout</span>
           </a>
           <nav className="hidden items-center gap-8 text-sm font-semibold md:flex">
-            <a href="#schools">Explore schools</a><a href="#ai-guide">AI guide</a><a href="#quiz">School quiz</a>
+            <a href="#schools">Explore schools</a><a href="#how">How it works</a><a href="#guides">Parent guides</a>
           </nav>
           <div className="hidden items-center gap-3 md:flex">
             <button className="relative grid h-10 w-10 place-items-center rounded-full border bg-white" aria-label="Saved schools">
@@ -206,7 +199,7 @@ function App() {
           </div>
           <button className="md:hidden" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle menu">{menuOpen ? <X /> : <Menu />}</button>
         </div>
-        {menuOpen && <nav className="grid gap-4 border-t bg-white px-5 py-5 font-semibold md:hidden"><a href="#schools">Explore schools</a><a href="#ai-guide">AI guide</a><a href="#quiz">School quiz</a><button onClick={() => setModal("auth")} className="rounded-lg bg-violet px-4 py-3 text-white">Sign in</button></nav>}
+        {menuOpen && <nav className="grid gap-4 border-t bg-white px-5 py-5 font-semibold md:hidden"><a href="#schools">Explore schools</a><a href="#how">How it works</a><a href="#guides">Parent guides</a><button onClick={() => setModal("auth")} className="rounded-lg bg-violet px-4 py-3 text-white">Sign in</button></nav>}
       </header>
 
       <main>
@@ -253,44 +246,6 @@ function App() {
           <div className="mx-auto max-w-7xl px-5"><div className="text-center"><p className="text-xs font-bold uppercase tracking-[.18em] text-violet">Simple and stress-free</p><h2 className="mt-3 font-display text-4xl font-extrabold">Three steps to a better shortlist</h2></div><div className="mt-12 grid gap-5 md:grid-cols-3">{[["01", "Discover", "Search by location, board, grade and what matters to your family."], ["02", "Compare", "Review fees, curriculum, facilities and ratings side by side."], ["03", "Connect", "Save favourites and get practical guidance from an expert."]].map(([number, title, copy]) => <article key={number} className="relative rounded-2xl border border-violet/10 bg-white p-8"><span className="absolute right-6 top-4 font-display text-4xl font-extrabold text-violet/10">{number}</span><h3 className="font-display text-xl font-extrabold">{title}</h3><p className="mt-3 text-sm leading-relaxed text-slate-500">{copy}</p></article>)}</div></div>
         </section>
 
-        <section id="ai-guide" className="mx-auto max-w-7xl px-5 py-24">
-          <div className="grid items-center gap-12 lg:grid-cols-2">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[.18em] text-violet">Scout AI</p>
-              <h2 className="mt-3 font-display text-4xl font-extrabold tracking-tight">Ask questions. Get a clearer shortlist.</h2>
-              <p className="mt-5 max-w-xl leading-relaxed text-slate-600">Chat with Scout AI about boards, locations, fees and school features. It gives you a practical starting point without the endless tabs.</p>
-              <div className="mt-7 grid gap-3 sm:grid-cols-2">
-                {["Compare CBSE vs ICSE", "Find schools under ₹1 lakh", "Explore IB schools", "Shortlist by location"].map((item) => <button key={item} onClick={() => { setChatOpen(true); setChatInput(item); }} className="rounded-xl border bg-white p-4 text-left text-sm font-semibold hover:border-violet hover:text-violet">{item} <ArrowRight size={14} className="ml-1 inline" /></button>)}
-              </div>
-            </div>
-            <div className="overflow-hidden rounded-3xl border bg-white shadow-xl">
-              <div className="flex items-center gap-3 bg-violet px-6 py-5 text-white"><span className="grid h-10 w-10 place-items-center rounded-full bg-white/15"><Bot size={21} /></span><div><strong>Scout AI</strong><p className="text-xs text-violet-100">Online · Mumbai school guide</p></div></div>
-              <div className="h-72 overflow-y-auto p-5">
-                {chatMessages.map((message, index) => <div key={`${message.role}-${index}`} className={`mb-3 flex ${message.role === "user" ? "justify-end" : "justify-start"}`}><p className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm ${message.role === "user" ? "rounded-br-sm bg-violet text-white" : "rounded-bl-sm bg-slate-100 text-slate-700"}`}>{message.text}</p></div>)}
-              </div>
-              <form onSubmit={handleChat} className="flex gap-2 border-t p-4"><input value={chatInput} onChange={(event) => setChatInput(event.target.value)} placeholder="Ask about a school..." className="min-w-0 flex-1 rounded-xl border px-4 py-3 outline-none focus:border-violet" /><button aria-label="Send message" className="grid h-12 w-12 place-items-center rounded-xl bg-violet text-white"><Send size={18} /></button></form>
-            </div>
-          </div>
-        </section>
-
-        <section id="quiz" className="bg-ink py-24 text-white">
-          <div className="mx-auto max-w-4xl px-5">
-            <div className="text-center"><p className="text-xs font-bold uppercase tracking-[.18em] text-violet-200">2-minute school quiz</p><h2 className="mt-3 font-display text-4xl font-extrabold">Find your family's school fit</h2><p className="mt-3 text-slate-300">Answer four simple questions for a tailored Mumbai shortlist.</p></div>
-            <div className="mt-10 rounded-3xl bg-white p-6 text-ink shadow-2xl md:p-10">
-              {!quizComplete ? <>
-                <div className="mb-7 flex items-center justify-between text-sm"><span className="font-bold text-violet">Question {quizStep + 1} of {quizQuestions.length}</span><span className="text-slate-400">{Math.round(((quizStep + 1) / quizQuestions.length) * 100)}% complete</span></div>
-                <div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-violet transition-all" style={{ width: `${((quizStep + 1) / quizQuestions.length) * 100}%` }} /></div>
-                <h3 className="mt-8 font-display text-2xl font-extrabold">{quizQuestions[quizStep]?.question}</h3>
-                <div className="mt-6 grid gap-3">{quizQuestions[quizStep]?.options.map((option) => <button key={option.value} onClick={() => answerQuiz(option.value)} className="rounded-xl border p-4 text-left font-semibold hover:border-violet hover:bg-violet/5">{option.label}<ArrowRight size={16} className="float-right text-violet" /></button>)}</div>
-              </> : <>
-                <div className="text-center"><span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-green-100 text-green-700"><Check size={26} /></span><h3 className="mt-5 font-display text-2xl font-extrabold">Your strongest matches</h3><p className="mt-2 text-sm text-slate-500">Based on your board, area and budget preferences.</p></div>
-                <div className="mt-7 grid gap-3">{quizMatches.map((school) => <div key={school._id} className="flex items-center justify-between rounded-xl border p-4"><div><strong>{school.name}</strong><p className="mt-1 text-xs text-slate-500">{school.board} · {school.location} · {school.fees}</p></div><button onClick={() => setSelected(school)} className="text-sm font-bold text-violet">View</button></div>)}</div>
-                <button onClick={resetQuiz} className="mt-6 w-full rounded-xl border py-3 font-bold">Retake quiz</button>
-              </>}
-            </div>
-          </div>
-        </section>
-
         <section id="guides" className="mx-auto my-24 max-w-7xl px-5">
           <div className="grid items-center gap-10 rounded-3xl bg-violet px-8 py-14 text-white md:grid-cols-2 md:px-14"><div><p className="text-xs font-bold uppercase tracking-[.18em] text-violet-100">Parents' guide</p><h2 className="mt-4 font-display text-4xl font-extrabold">Choosing a school shouldn't feel overwhelming.</h2><p className="mt-5 text-violet-100">Get a practical, no-pressure guide to evaluating schools and asking the right questions.</p><button onClick={() => setModal("recommend")} className="mt-7 rounded-xl bg-white px-5 py-3 font-bold text-violet">Get AI recommendations</button></div><div className="rounded-2xl bg-[#fffaf2] p-8 text-ink shadow-2xl"><span className="rounded bg-coral/10 px-2 py-1 text-[10px] font-bold text-coral">FREE GUIDE</span><h3 className="mt-8 font-display text-2xl font-extrabold">The thoughtful parent's school checklist</h3><p className="mt-3 text-sm text-slate-500">12 essential questions for your school visits.</p><button onClick={() => notify("Checklist downloaded")} className="mt-6 w-full rounded-lg border py-3 font-bold text-violet">Download checklist</button></div></div>
         </section>
@@ -309,7 +264,20 @@ function App() {
       </div></div>}
       {toast && <div className="fixed bottom-6 left-1/2 z-[60] -translate-x-1/2 rounded-lg bg-ink px-5 py-3 text-sm font-semibold text-white shadow-xl">{toast}</div>}
       <button onClick={() => setChatOpen(!chatOpen)} className="fixed bottom-6 right-6 z-40 grid h-14 w-14 place-items-center rounded-full bg-violet text-white shadow-2xl" aria-label="Open Scout AI chat">{chatOpen ? <X /> : <MessageCircle />}</button>
-      {chatOpen && <div className="fixed bottom-24 right-6 z-40 w-[calc(100%-3rem)] max-w-sm overflow-hidden rounded-2xl border bg-white shadow-2xl"><div className="flex items-center gap-3 bg-violet px-4 py-4 text-white"><Bot size={20} /><strong>Scout AI</strong></div><div className="h-64 overflow-y-auto p-4">{chatMessages.map((message, index) => <p key={`${message.role}-${index}`} className={`mb-2 max-w-[85%] rounded-xl px-3 py-2 text-xs ${message.role === "user" ? "ml-auto bg-violet text-white" : "bg-slate-100"}`}>{message.text}</p>)}</div><form onSubmit={handleChat} className="flex gap-2 border-t p-3"><input value={chatInput} onChange={(event) => setChatInput(event.target.value)} placeholder="Ask Scout AI..." className="min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm outline-none" /><button aria-label="Send message" className="rounded-lg bg-violet p-2 text-white"><Send size={16} /></button></form></div>}
+      {chatOpen && <div className="fixed bottom-24 right-4 z-40 flex max-h-[78vh] w-[calc(100%-2rem)] max-w-md flex-col overflow-hidden rounded-2xl border bg-white shadow-2xl sm:right-6">
+        <div className="flex items-center gap-3 bg-violet px-4 py-4 text-white"><span className="grid h-9 w-9 place-items-center rounded-full bg-white/15"><Bot size={19} /></span><div><strong>Scout AI</strong><p className="text-xs text-violet-100">Find your closest school matches</p></div></div>
+        <div className="overflow-y-auto p-4">
+          {!assistantComplete ? <>
+            <div className="mb-4 flex items-center justify-between text-xs"><span className="font-bold text-violet">Question {assistantStep + 1} of {assistantQuestions.length}</span><span className="text-slate-400">{Math.round(((assistantStep + 1) / assistantQuestions.length) * 100)}%</span></div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full bg-violet transition-all" style={{ width: `${((assistantStep + 1) / assistantQuestions.length) * 100}%` }} /></div>
+            <p className="mt-5 rounded-xl bg-slate-100 p-3 text-sm font-semibold">{assistantQuestions[assistantStep]?.question}</p>
+            <div className="mt-3 grid gap-2">{assistantQuestions[assistantStep]?.options.map((option) => <button key={option.label} onClick={() => answerAssistant(option.value)} className="rounded-xl border px-3 py-2.5 text-left text-sm font-semibold hover:border-violet hover:bg-violet/5">{option.label}<ArrowRight size={14} className="float-right mt-0.5 text-violet" /></button>)}</div>
+          </> : <>
+            <div className="flex items-center justify-between"><div><p className="text-xs font-bold uppercase tracking-wider text-violet">Your matches</p><h3 className="mt-1 font-display text-lg font-extrabold">{assistantMatches.length} schools found</h3></div><button onClick={resetAssistant} className="text-xs font-bold text-violet">Start over</button></div>
+            <div className="mt-4 grid gap-3">{assistantMatches.map((school) => <article key={school._id} className="overflow-hidden rounded-xl border bg-white"><img src={school.image} alt={school.name} className="h-28 w-full object-cover" /><div className="p-3"><div className="flex items-start justify-between gap-2"><div><strong className="text-sm">{school.name}</strong><p className="mt-1 text-[11px] text-slate-500">{school.board} · {school.location}</p></div><span className="text-xs font-bold text-amber-600">★ {school.rating}</span></div><div className="mt-3 flex items-end justify-between border-t pt-2"><span className="text-xs font-bold">{school.fees}</span><button onClick={() => setSelected(school)} className="text-xs font-bold text-violet">View details</button></div></div></article>)}</div>
+          </>}
+        </div>
+      </div>}
     </div>
   );
 }
