@@ -108,8 +108,8 @@ function App() {
       setUser(result.user);
       setModal(null);
       notify(`Welcome, ${result.user.name}`);
-    } catch {
-      notify("Authentication requires the API server. Please try again.");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Unable to create or sign in to your account.");
     }
   };
 
